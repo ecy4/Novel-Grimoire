@@ -90,6 +90,7 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - **Protección contra falta de `.env`:** `isSupabaseConfigured` evita pantallas blancas y muestra instrucciones claras si faltan `VITE_SUPABASE_URL` o `VITE_SUPABASE_ANON_KEY`.
 - **Rutas protegidas y Code Splitting:** `ProtectedRoute` y `PublicOnlyRoute` centralizados en `src/App.jsx` con `React.lazy` + `Suspense` para optimizar el tamaño de los chunks iniciales.
 - **Autocompletado contextual en Personajes:** El campo de reino de cultivo sugiere automáticamente los reinos definidos en esa novela mediante `<datalist>`, permitiendo además escribir subetapas libres.
+- **Combobox de Ubicación padre en El Mundo:** `WorldTab.jsx` implementa un combobox con búsqueda y navegación por teclado que sugiere las demás entradas de `world_entries` de la novela actual (excluyendo la propia al editar), permitiendo además texto libre (ej. `Mundo Inmortal de la Lluvia → Nación Yue`) y renderizando `parent_location` como miga de pan en las tarjetas.
 
 ---
 
