@@ -16,6 +16,9 @@ import { NOVEL_STATUS_STYLES } from '../lib/constants';
 import Navbar from '../components/layout/Navbar';
 import ChapterTracker from '../components/novel/ChapterTracker';
 import CultivationTab from '../components/novel/CultivationTab';
+import WorldTab from '../components/novel/WorldTab';
+import CharactersTab from '../components/novel/CharactersTab';
+import NotesTab from '../components/novel/NotesTab';
 import NovelFormModal from '../components/library/NovelFormModal';
 
 const TABS = [
@@ -30,8 +33,11 @@ export default function NovelDetailPage() {
   const [novel, setNovel] = useState(null);
   const [categories, setCategories] = useState([]);
   const [realms, setRealms] = useState([]);
-  const [activeTab, setActiveTab] = useState('cultivation');
+  const [worldEntries, setWorldEntries] = useState([]);
+  const [characters, setCharacters] = useState([]);
+  const [notes, setNotes] = useState([]);
 
+  const [activeTab, setActiveTab] = useState('cultivation');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -42,7 +48,14 @@ export default function NovelDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const [novelRes, catRes, realmsRes] = await Promise.all([
+      const [
+        novelRes,
+        catRes,
+        realmsRes,
+        worldRes,
+        charsRes,
+        notesRes,
+      ] = await Promise.all([
         supabase.from('novels').select('*').eq('id', id).single(),
         supabase
           .from('cultivation_categories')
@@ -54,15 +67,36 @@ export default function NovelDetailPage() {
           .select('*')
           .eq('novel_id', id)
           .order('order_index', { ascending: true }),
+        supabase
+          .from('world_entries')
+          .select('*')
+          .eq('novel_id', id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('characters')
+          .select('*')
+          .eq('novel_id', id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('novel_notes')
+          .select('*')
+          .eq('novel_id', id)
+          .order('created_at', { ascending: false }),
       ]);
 
       if (novelRes.error) throw novelRes.error;
       if (catRes.error) throw catRes.error;
       if (realmsRes.error) throw realmsRes.error;
+      if (worldRes.error) throw worldRes.error;
+      if (charsRes.error) throw charsRes.error;
+      if (notesRes.error) throw notesRes.error;
 
       setNovel(novelRes.data);
       setCategories(catRes.data || []);
       setRealms(realmsRes.data || []);
+      setWorldEntries(worldRes.data || []);
+      setCharacters(charsRes.data || []);
+      setNotes(notesRes.data || []);
     } catch (err) {
       setError(err.message || 'No se pudo cargar este cuaderno.');
     } finally {
@@ -106,6 +140,13 @@ export default function NovelDetailPage() {
   const statusStyle = novel
     ? NOVEL_STATUS_STYLES[novel.status] || NOVEL_STATUS_STYLES.Leyendo
     : NOVEL_STATUS_STYLES.Leyendo;
+
+  const tabCounts = {
+    cultivation: realms.length,
+    world: worldEntries.length,
+    characters: characters.length,
+    notes: notes.length,
+  };
 
   return (
     <div className="min-h-screen bg-[#0f1115] text-zinc-100 flex flex-col">
@@ -197,8 +238,7 @@ export default function NovelDetailPage() {
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
-                  const badgeCount =
-                    tab.id === 'cultivation' ? realms.length : null;
+                  const badgeCount = tabCounts[tab.id] ?? 0;
                   return (
                     <button
                       key={tab.id}
@@ -212,17 +252,15 @@ export default function NovelDetailPage() {
                     >
                       <Icon className="w-4 h-4" />
                       <span>{tab.label}</span>
-                      {badgeCount !== null && (
-                        <span
-                          className={`px-1.5 py-0.2 rounded-md text-[11px] font-mono ${
-                            active
-                              ? 'bg-amber-500/15 text-amber-300'
-                              : 'bg-zinc-800 text-zinc-500'
-                          }`}
-                        >
-                          {badgeCount}
-                        </span>
-                      )}
+                      <span
+                        className={`px-1.5 py-0.2 rounded-md text-[11px] font-mono ${
+                          active
+                            ? 'bg-amber-500/15 text-amber-300'
+                            : 'bg-zinc-800 text-zinc-500'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
                       {active && (
                         <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-amber-400" />
                       )}
@@ -233,7 +271,7 @@ export default function NovelDetailPage() {
             </div>
 
             {/* Contenido de la pestaña activa */}
-            <section className="pt-1">
+            <section className="pt-1 pb-10">
               {activeTab === 'cultivation' && (
                 <CultivationTab
                   novelId={novel.id}
@@ -244,15 +282,29 @@ export default function NovelDetailPage() {
                 />
               )}
 
-              {activeTab !== 'cultivation' && (
-                <div className="py-16 px-6 text-center bg-[#161920]/60 border border-dashed border-zinc-800 rounded-2xl">
-                  <p className="font-serif text-xl text-zinc-200">
-                    Módulo en preparación (Fase 4)
-                  </p>
-                  <p className="text-sm text-zinc-400 mt-1">
-                    Aquí podrás gestionar El Mundo, Personajes y Notas Libres.
-                  </p>
-                </div>
+              {activeTab === 'world' && (
+                <WorldTab
+                  novelId={novel.id}
+                  entries={worldEntries}
+                  onEntriesChange={setWorldEntries}
+                />
+              )}
+
+              {activeTab === 'characters' && (
+                <CharactersTab
+                  novelId={novel.id}
+                  characters={characters}
+                  realms={realms}
+                  onCharactersChange={setCharacters}
+                />
+              )}
+
+              {activeTab === 'notes' && (
+                <NotesTab
+                  novelId={novel.id}
+                  notes={notes}
+                  onNotesChange={setNotes}
+                />
               )}
             </section>
           </div>
