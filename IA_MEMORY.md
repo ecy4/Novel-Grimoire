@@ -91,6 +91,7 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - **Rutas protegidas y Code Splitting:** `ProtectedRoute` y `PublicOnlyRoute` centralizados en `src/App.jsx` con `React.lazy` + `Suspense` para optimizar el tamaño de los chunks iniciales.
 - **Autocompletado contextual en Personajes:** El campo de reino de cultivo sugiere automáticamente los reinos definidos en esa novela mediante `<datalist>`, permitiendo además escribir subetapas libres.
 - **Combobox de Ubicación padre en El Mundo:** `WorldTab.jsx` implementa un combobox con búsqueda y navegación por teclado que sugiere las demás entradas de `world_entries` de la novela actual (excluyendo la propia al editar), permitiendo además texto libre (ej. `Mundo Inmortal de la Lluvia → Nación Yue`) y renderizando `parent_location` como miga de pan en las tarjetas.
+- **Importación en lote de Reinos de Cultivo:** `CultivationTab.jsx` añade el botón "Importar lista" por categoría y un toggle *Individual* / *Lista rápida* en el modal de creación de reinos, con parseo automático por `,`, `;` o `\n`, limpieza de espacios/puntos finales, vista previa editable en vivo (chips con orden numérico y botón `x`) e inserción masiva en un solo `insert` de Supabase respetando el `order_index` ascendente.
 
 ---
 

@@ -4,16 +4,26 @@ import {
   ArrowUp,
   FolderPlus,
   Layers,
+  ListPlus,
   Loader2,
   Pencil,
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
 import ConfirmModal from '../ui/ConfirmModal';
+
+function parseRealmList(rawText) {
+  if (!rawText) return [];
+  return rawText
+    .split(/[,;\n]+/)
+    .map((item) => item.trim().replace(/\.+$/, '').trim())
+    .filter(Boolean);
+}
 
 export default function CultivationTab({
   novelId,
@@ -31,8 +41,9 @@ export default function CultivationTab({
   const [savingCat, setSavingCat] = useState(false);
   const [deletingCat, setDeletingCat] = useState(null);
 
-  // Estados de modales de Reino
+  // Estados de modales de Reino (Individual / Lista rápida)
   const [realmModalOpen, setRealmModalOpen] = useState(false);
+  const [realmModalMode, setRealmModalMode] = useState('single'); // 'single' | 'bulk'
   const [editingRealm, setEditingRealm] = useState(null);
   const [realmForm, setRealmForm] = useState({
     name: '',
@@ -40,6 +51,9 @@ export default function CultivationTab({
     sub_stages: '',
     description: '',
   });
+  const [bulkRawText, setBulkRawText] = useState('');
+  const [bulkItems, setBulkItems] = useState([]);
+  const [bulkSubStages, setBulkSubStages] = useState('');
   const [savingRealm, setSavingRealm] = useState(false);
   const [deletingRealm, setDeletingRealm] = useState(null);
 
@@ -207,21 +221,26 @@ export default function CultivationTab({
   };
 
   // --- CRUD Reinos ---
-  const openCreateRealm = (defaultCategoryId = '') => {
+  const openCreateRealm = (defaultCategoryId = '', mode = 'single') => {
     setError('');
     setEditingRealm(null);
+    setRealmModalMode(mode);
     setRealmForm({
       name: '',
       category_id: defaultCategoryId || '',
       sub_stages: '',
       description: '',
     });
+    setBulkRawText('');
+    setBulkItems([]);
+    setBulkSubStages('');
     setRealmModalOpen(true);
   };
 
   const openEditRealm = (realm) => {
     setError('');
     setEditingRealm(realm);
+    setRealmModalMode('single');
     setRealmForm({
       name: realm.name || '',
       category_id: realm.category_id || '',
@@ -229,6 +248,63 @@ export default function CultivationTab({
       description: realm.description || '',
     });
     setRealmModalOpen(true);
+  };
+
+  const handleBulkTextChange = (value) => {
+    setBulkRawText(value);
+    setBulkItems(parseRealmList(value));
+  };
+
+  const handleRemoveBulkItem = (indexToRemove) => {
+    const nextItems = bulkItems.filter((_, idx) => idx !== indexToRemove);
+    setBulkItems(nextItems);
+    const separator = bulkRawText.includes('\n') ? '\n' : ', ';
+    setBulkRawText(nextItems.join(separator));
+  };
+
+  const handleBulkImportRealms = async (e) => {
+    e.preventDefault();
+    if (bulkItems.length === 0) return;
+
+    setSavingRealm(true);
+    setError('');
+
+    const targetCategoryId = realmForm.category_id || null;
+    const targetGroup =
+      realmsByCategory.get(targetCategoryId || 'uncategorized') || [];
+    const baseOrder =
+      targetGroup.length > 0
+        ? targetGroup[targetGroup.length - 1].order_index + 1
+        : 0;
+    const defaultSubStages = bulkSubStages.trim();
+
+    const rows = bulkItems.map((name, idx) => ({
+      novel_id: novelId,
+      user_id: user.id,
+      category_id: targetCategoryId,
+      name,
+      sub_stages: defaultSubStages,
+      description: '',
+      order_index: baseOrder + idx,
+    }));
+
+    try {
+      const { data, error: err } = await supabase
+        .from('cultivation_realms')
+        .insert(rows)
+        .select();
+
+      if (err) throw err;
+      onRealmsChange((prev) => [...prev, ...(data || [])]);
+      setRealmModalOpen(false);
+      setBulkRawText('');
+      setBulkItems([]);
+      setBulkSubStages('');
+    } catch (err) {
+      setError(err.message || 'No se pudieron importar los reinos.');
+    } finally {
+      setSavingRealm(false);
+    }
   };
 
   const handleSaveRealm = async (e) => {
@@ -552,14 +628,24 @@ export default function CultivationTab({
                     {uncategorizedRealms.length}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openCreateRealm('')}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Agregar reino</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => openCreateRealm('', 'bulk')}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    <ListPlus className="w-3.5 h-3.5" />
+                    <span>Importar lista</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openCreateRealm('', 'single')}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Agregar reino</span>
+                  </button>
+                </div>
               </div>
               {renderRealmList(uncategorizedRealms, 'uncategorized')}
             </div>
@@ -586,10 +672,19 @@ export default function CultivationTab({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => openCreateRealm(cat.id)}
+                      onClick={() => openCreateRealm(cat.id, 'bulk')}
+                      title="Importar varios reinos de golpe"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 bg-zinc-800/70 hover:bg-zinc-800 hover:text-amber-300 border border-zinc-700/70 transition-colors cursor-pointer"
+                    >
+                      <ListPlus className="w-3.5 h-3.5" />
+                      <span>Importar lista</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openCreateRealm(cat.id, 'single')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition-colors mr-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -687,14 +782,194 @@ export default function CultivationTab({
         </form>
       </Modal>
 
-      {/* Modal Reino */}
+      {/* Modal Reino (Individual / Lista rápida) */}
       <Modal
         isOpen={realmModalOpen}
         onClose={() => setRealmModalOpen(false)}
-        title={editingRealm ? 'Editar reino de cultivo' : 'Nuevo reino de cultivo'}
-        subtitle="Se añadirá al final del plano seleccionado (puedes reordenarlo con las flechas)."
+        title={
+          editingRealm
+            ? 'Editar reino de cultivo'
+            : realmModalMode === 'bulk'
+              ? 'Importar lista de reinos'
+              : 'Nuevo reino de cultivo'
+        }
+        subtitle={
+          editingRealm
+            ? 'Actualiza los datos de este reino.'
+            : realmModalMode === 'bulk'
+              ? 'Pega una lista separada por comas, puntos y comas o saltos de línea para agregarlos en orden.'
+              : 'Se añadirá al final del plano seleccionado (puedes reordenarlo con las flechas).'
+        }
       >
-        <form onSubmit={handleSaveRealm} className="space-y-4">
+        {!editingRealm && (
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0f1115] border border-zinc-800/80 mb-5">
+            <button
+              type="button"
+              onClick={() => setRealmModalMode('single')}
+              className={`py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                realmModalMode === 'single'
+                  ? 'bg-zinc-800 text-zinc-50 shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Individual
+            </button>
+            <button
+              type="button"
+              onClick={() => setRealmModalMode('bulk')}
+              className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                realmModalMode === 'bulk'
+                  ? 'bg-zinc-800 text-amber-300 shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <ListPlus className="w-3.5 h-3.5" />
+              <span>Lista rápida</span>
+            </button>
+          </div>
+        )}
+
+        {realmModalMode === 'bulk' && !editingRealm ? (
+          <form onSubmit={handleBulkImportRealms} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="bulk-realm-category"
+                  className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1.5"
+                >
+                  Categoría / Plano destino
+                </label>
+                <select
+                  id="bulk-realm-category"
+                  value={realmForm.category_id}
+                  onChange={(e) =>
+                    setRealmForm((prev) => ({
+                      ...prev,
+                      category_id: e.target.value,
+                    }))
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1115] border border-zinc-800 text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60"
+                >
+                  <option value="" className="bg-[#161920]">
+                    General / Sin categoría
+                  </option>
+                  {sortedCategories.map((cat) => (
+                    <option key={cat.id} value={cat.id} className="bg-[#161920]">
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="bulk-realm-substages"
+                  className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1.5"
+                >
+                  Subniveles por defecto (opcional)
+                </label>
+                <input
+                  id="bulk-realm-substages"
+                  type="text"
+                  value={bulkSubStages}
+                  onChange={(e) => setBulkSubStages(e.target.value)}
+                  placeholder="Ej. Niveles 1-9 o Temprano, Medio, Tardío, Pico"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1115] border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500/60"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="bulk-realm-list"
+                className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1.5"
+              >
+                Lista de reinos (de menor a mayor) *
+              </label>
+              <textarea
+                id="bulk-realm-list"
+                rows={4}
+                autoFocus
+                value={bulkRawText}
+                onChange={(e) => handleBulkTextChange(e.target.value)}
+                placeholder="Ej. Apertura de Venas, Espíritu Armonioso, Núcleo Dorado, Alma Naciente..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1115] border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500/60 resize-y"
+              />
+            </div>
+
+            {/* Vista previa en vivo */}
+            <div className="rounded-xl bg-[#0f1115] border border-zinc-800/90 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Vista previa ({bulkItems.length}{' '}
+                  {bulkItems.length === 1 ? 'reino' : 'reinos'})
+                </span>
+                {(() => {
+                  const existingCount = (
+                    realmsByCategory.get(
+                      realmForm.category_id || 'uncategorized'
+                    ) || []
+                  ).length;
+                  return existingCount > 0 ? (
+                    <span className="text-[11px] text-zinc-500">
+                      Se añadirán tras los {existingCount} existentes
+                    </span>
+                  ) : null;
+                })()}
+              </div>
+
+              {bulkItems.length === 0 ? (
+                <p className="text-xs text-zinc-600 italic py-1">
+                  Escribe o pega nombres separados por comas, puntos y comas o
+                  saltos de línea para ver el orden aquí.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto pr-1">
+                  {bulkItems.map((item, idx) => (
+                    <span
+                      key={`${item}-${idx}`}
+                      className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#161920] border border-amber-500/25 text-xs text-zinc-100"
+                    >
+                      <span className="font-mono text-[11px] font-bold text-amber-400">
+                        {idx + 1}.
+                      </span>
+                      <span>{item}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBulkItem(idx)}
+                        aria-label={`Quitar ${item}`}
+                        className="p-0.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setRealmModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-zinc-300 bg-zinc-800/70 hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={savingRealm || bulkItems.length === 0}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold text-zinc-950 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
+              >
+                {savingRealm && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  Importar {bulkItems.length > 0 ? `(${bulkItems.length})` : ''}
+                </span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleSaveRealm} className="space-y-4">
           <div>
             <label
               htmlFor="realm-name"
@@ -809,6 +1084,7 @@ export default function CultivationTab({
             </button>
           </div>
         </form>
+        )}
       </Modal>
 
       {/* Confirmar eliminación de categoría */}
