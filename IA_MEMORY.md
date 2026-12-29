@@ -88,7 +88,8 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - **RLS optimizado:** Uso de `(select auth.uid()) = user_id` y `TO authenticated` siguiendo mejores prácticas de Postgres/Supabase.
 - **`cultivation_realms.category_id` con `ON DELETE SET NULL`:** Evita pérdida accidental de reinos si el usuario borra una categoría; los reinos pasan a la vista "General / Sin categoría". Al borrar la novela sí se eliminan en cascada por `novel_id`.
 - **Protección contra falta de `.env`:** `isSupabaseConfigured` evita pantallas blancas y muestra instrucciones claras si faltan `VITE_SUPABASE_URL` o `VITE_SUPABASE_ANON_KEY`.
-- **Rutas protegidas:** `ProtectedRoute` y `PublicOnlyRoute` centralizados en `src/App.jsx`.
+- **Rutas protegidas y Code Splitting:** `ProtectedRoute` y `PublicOnlyRoute` centralizados en `src/App.jsx` con `React.lazy` + `Suspense` para optimizar el tamaño de los chunks iniciales.
+- **Autocompletado contextual en Personajes:** El campo de reino de cultivo sugiere automáticamente los reinos definidos en esa novela mediante `<datalist>`, permitiendo además escribir subetapas libres.
 
 ---
 
@@ -98,10 +99,10 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - [x] **Fase 2:** Cliente Supabase (`src/lib/supabase.js`), contexto de autenticación (`AuthContext`), pantallas de Login/Registro y Biblioteca de Novelas (CRUD completo + buscador + filtros por estado + modal de confirmación).
 - [x] **Fase 3:** Vista de Novela con apartado grande de Capítulo Actual (`-1`, `+1`, `+5`, input directo, nota rápida y fecha de última lectura) + módulo de Reinos de Cultivo (categorías, reinos ordenados de menor a mayor y reordenamiento).
 - [x] **Fase 4:** Módulos de El Mundo, Personajes y Notas Libres / Glosario con buscadores y filtros.
-- [ ] **Fase 5:** Pulido visual, responsive, validación `npm run build` y actualización final de documentación.
+- [x] **Fase 5:** Pulido visual, favicon SVG editorial, code splitting de rutas, validación `npm run build`, actualización final de `README.md` y `IA_MEMORY.md`, y `push` final.
 
 ---
 
 ## 7. Registro de Errores Corregidos
 
-- Ninguno hasta el momento (Fases 1 a 4 completadas sin errores de compilación).
+- Ninguno; las 5 fases se completaron y compilaron sin errores. Se añadió *lazy loading* de rutas en Fase 5 para reducir el bundle inicial y eliminar advertencias de tamaño de chunk.

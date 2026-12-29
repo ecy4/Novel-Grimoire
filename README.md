@@ -1,28 +1,28 @@
 # Novel Grimoire
 
-**Novel Grimoire** es un cuaderno de notas y lorebook personal para lectores de novelas (especialmente xianxia, wuxia, cultivo y fantasía). Cada novela funciona como un cuaderno independiente guardado de forma segura en **Supabase**, accesible desde PC o celular.
+**Novel Grimoire** es un cuaderno de notas y lorebook personal para lectores de novelas (especialmente xianxia, wuxia, cultivo y fantasía). Cada novela funciona como un cuaderno independiente guardado de forma segura en **Supabase**, con estética *Dark Editorial* y diseño responsive para PC y celular.
 
 ---
 
 ## Funcionalidades
 
-- **Autenticación privada con Supabase Auth:** Registro e inicio de sesión con correo y contraseña; tus notas están protegidas con Row Level Security (RLS).
-- **Biblioteca de Novelas:** Tarjetas con título, autor, género, estado (*Leyendo*, *En pausa*, *Terminada*, *Abandonada*), capítulo actual destacado y búsqueda/filtros.
-- **Seguimiento rápido de Capítulo Actual:** Bloque destacado en la parte superior de cada novela con controles `-1`, `+1`, `+5`, entrada numérica directa y nota rápida de dónde quedaste.
-- **Reinos de Cultivo (de menor a mayor):** Categorías/planos personalizables, reinos con subniveles y descripción, y reordenamiento sencillo con flechas.
-- **El Mundo (Worldbuilding):** Entradas organizadas por categoría (*Cielos / Planos*, *Continentes / Reinos*, *Ciudades / Regiones*, *Sectas / Clanes*, *Lugares Prohibidos*, *Otros*), ubicación padre y buscador interno.
-- **Personajes:** Ficha completa con nombre, alias, rol, reino de cultivo, afiliación, estado y notas, con buscador y filtros.
-- **Notas Libres / Glosario:** Espacio flexible para técnicas marciales, tesoros, píldoras, líneas de tiempo o teorías.
+- **Autenticación privada con Supabase Auth:** Registro e inicio de sesión con correo y contraseña; tus notas están protegidas con **Row Level Security (RLS)**.
+- **Biblioteca de Novelas:** Tarjetas editoriales con título, autor, género, estado (*Leyendo*, *En pausa*, *Terminada*, *Abandonada*), capítulo actual destacado, buscador, filtros por estado y modal de confirmación antes de eliminar.
+- **Panel grande de Capítulo Actual:** Siempre visible en la parte superior de cada novela, con controles `-1`, `+1`, `+5`, entrada numérica directa, indicador de guardado automático, nota rápida de dónde quedaste y fecha/hora de última lectura.
+- **Reinos de Cultivo (de menor a mayor):** Categorías/planos personalizables, reinos con subniveles y descripción, indicador de rango progresivo y reordenamiento sencillo con flechas arriba/abajo.
+- **El Mundo (Worldbuilding):** Entradas organizadas por categoría (*Cielos / Planos*, *Continentes / Reinos*, *Ciudades / Regiones*, *Sectas / Clanes*, *Lugares Prohibidos*, *Otros* o categorías personalizadas), ubicación padre y buscador interno.
+- **Personajes:** Ficha expandible con nombre, alias, rol, reino de cultivo actual (con autocompletado basado en los reinos creados en la novela), afiliación, estado (*Vivo*, *Muerto*, *Desaparecido*, *Desconocido*) y notas, con buscador y filtros.
+- **Notas Libres / Glosario:** Espacio flexible para técnicas marciales, tesoros, píldoras, líneas de tiempo o teorías, con etiquetas filtrables y buscador.
 
 ---
 
 ## Stack Tecnológico
 
 - **Frontend:** React + Vite + JavaScript (JSX)
-- **Estilos:** Tailwind CSS + `lucide-react`
-- **Enrutamiento:** `react-router-dom`
-- **Base de datos y Auth:** Supabase (PostgreSQL + Auth + RLS)
-- **Despliegue:** Vercel (`vercel.json` incluido para rutas SPA)
+- **Estilos:** Tailwind CSS v4 (`@tailwindcss/vite`) + `lucide-react`
+- **Enrutamiento:** `react-router-dom` (con *lazy loading* de rutas)
+- **Base de datos y Auth:** Supabase (PostgreSQL + Supabase Auth + RLS)
+- **Despliegue:** Vercel (`vercel.json` incluido para rewrites SPA hacia `/index.html`)
 
 ---
 
@@ -40,7 +40,7 @@
    ```
 
 3. **Configura las variables de entorno:**
-   Copia `.env.example` a `.env` y coloca tus credenciales de Supabase:
+   Copia `.env.example` a `.env` y completa tus credenciales de Supabase:
    ```bash
    cp .env.example .env
    ```
@@ -48,7 +48,7 @@
    VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
    VITE_SUPABASE_ANON_KEY=tu-clave-publica-anon
    ```
-   > **Nota de seguridad:** Nunca subas tu archivo `.env` a Git. Ya está excluido en `.gitignore`.
+   > **Seguridad:** Nunca subas `.env` ni `.env.local` a Git (ya están en `.gitignore`).
 
 4. **Ejecuta el servidor de desarrollo:**
    ```bash
@@ -59,16 +59,26 @@
 
 ## Configuración de Base de Datos en Supabase
 
-1. Crea un proyecto nuevo en [Supabase](https://supabase.com/).
-2. En el menú lateral izquierdo, ve a **SQL Editor** y haz clic en **New query**.
-3. Copia todo el contenido del archivo [`supabase/schema.sql`](./supabase/schema.sql) y pégalo en el editor.
-4. Haz clic en **Run** para crear las 6 tablas (`novels`, `cultivation_categories`, `cultivation_realms`, `world_entries`, `characters`, `novel_notes`), sus índices, el trigger de `updated_at` y todas las políticas de **Row Level Security (RLS)**.
-5. Ve a **Project Settings → API** para copiar tu `Project URL` y tu clave pública (`anon` / `publishable`) en tu archivo `.env`.
+1. Crea o abre tu proyecto en [Supabase](https://supabase.com/).
+2. Ve a **SQL Editor → New query**.
+3. Copia todo el contenido de [`supabase/schema.sql`](./supabase/schema.sql) y ejecútalo (**Run**).
+   - Esto crea las 6 tablas (`novels`, `cultivation_categories`, `cultivation_realms`, `world_entries`, `characters`, `novel_notes`), sus llaves foráneas con `ON DELETE CASCADE`, índices, trigger automático de `updated_at` y políticas estrictas de **RLS**.
+4. Obtén tu `Project URL` y tu clave pública (`anon` / `publishable`) en **Project Settings → API** y colócalas en `.env`.
+
+---
+
+## Despliegue en Vercel
+
+1. Importa el repositorio `ecy4/Novel-Grimoire` en [Vercel](https://vercel.com/).
+2. En **Environment Variables**, agrega:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Haz clic en **Deploy**. El archivo [`vercel.json`](./vercel.json) ya incluye los rewrites hacia `/index.html` para que las rutas de React Router funcionen sin errores 404.
 
 ---
 
 ## Scripts Disponibles
 
 - `npm run dev` — Inicia el servidor local de desarrollo con Vite.
-- `npm run build` — Compila la aplicación para producción en `dist/`.
+- `npm run build` — Compila la aplicación optimizada para producción en `dist/`.
 - `npm run preview` — Previsualiza el build de producción localmente.

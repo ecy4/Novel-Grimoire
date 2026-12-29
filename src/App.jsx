@@ -1,10 +1,12 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AlertTriangle, BookOpen, Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { isSupabaseConfigured } from './lib/supabase';
-import AuthPage from './pages/AuthPage';
-import LibraryPage from './pages/LibraryPage';
-import NovelDetailPage from './pages/NovelDetailPage';
+
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const LibraryPage = lazy(() => import('./pages/LibraryPage'));
+const NovelDetailPage = lazy(() => import('./pages/NovelDetailPage'));
 
 function FullScreenLoader() {
   return (
@@ -64,33 +66,35 @@ function PublicOnlyRoute({ children }) {
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route
-        path="/auth"
-        element={
-          <PublicOnlyRoute>
-            <AuthPage />
-          </PublicOnlyRoute>
-        }
-      />
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <LibraryPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/novel/:id"
-        element={
-          <ProtectedRoute>
-            <NovelDetailPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<FullScreenLoader />}>
+      <Routes>
+        <Route
+          path="/auth"
+          element={
+            <PublicOnlyRoute>
+              <AuthPage />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <LibraryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/novel/:id"
+          element={
+            <ProtectedRoute>
+              <NovelDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 
