@@ -52,13 +52,16 @@
     │   ├── ui/
     │   │   ├── Modal.jsx          # Modal reutilizable con cierre por Escape/backdrop
     │   │   └── ConfirmModal.jsx   # Modal de confirmación para acciones destructivas
-    │   └── library/
-    │       ├── NovelCard.jsx      # Tarjeta editorial de cuaderno de novela
-    │       └── NovelFormModal.jsx # Modal crear/editar novela
+    │   ├── library/
+    │   │   ├── NovelCard.jsx      # Tarjeta editorial de cuaderno de novela
+    │   │   └── NovelFormModal.jsx # Modal crear/editar novela
+    │   └── novel/
+    │       ├── ChapterTracker.jsx # Bloque grande de Capítulo Actual + nota rápida
+    │       └── CultivationTab.jsx # Categorías y Reinos de Cultivo (orden + CRUD)
     └── pages/
         ├── AuthPage.jsx        # Login / Registro con Supabase Auth
         ├── LibraryPage.jsx     # Biblioteca con buscador, filtros por estado y CRUD
-        └── NovelDetailPage.jsx # Shell temporal para /novel/:id (se completa en Fase 3)
+        └── NovelDetailPage.jsx # Vista del cuaderno con pestañas y ChapterTracker
 ```
 
 ---
@@ -90,7 +93,7 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 
 - [x] **Fase 1:** Estructura del proyecto, Tailwind CSS, React Router, `vercel.json`, `.gitignore`, `.env.example`, `supabase/schema.sql`, `IA_MEMORY.md` y `README.md`.
 - [x] **Fase 2:** Cliente Supabase (`src/lib/supabase.js`), contexto de autenticación (`AuthContext`), pantallas de Login/Registro y Biblioteca de Novelas (CRUD completo + buscador + filtros por estado + modal de confirmación).
-- [ ] **Fase 3:** Vista de Novela con apartado grande de Capítulo Actual (`-1`, `+1`, `+5`, input directo, nota rápida y fecha de última lectura) + módulo de Reinos de Cultivo (categorías, reinos ordenados de menor a mayor y reordenamiento).
+- [x] **Fase 3:** Vista de Novela con apartado grande de Capítulo Actual (`-1`, `+1`, `+5`, input directo, nota rápida y fecha de última lectura) + módulo de Reinos de Cultivo (categorías, reinos ordenados de menor a mayor y reordenamiento).
 - [ ] **Fase 4:** Módulos de El Mundo, Personajes y Notas Libres / Glosario con buscadores y filtros.
 - [ ] **Fase 5:** Pulido visual, responsive, validación `npm run build` y actualización final de documentación.
 
@@ -98,4 +101,4 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 
 ## 7. Registro de Errores Corregidos
 
-- Ninguno hasta el momento (Fases 1 y 2 completadas sin errores de compilación).
+- Ninguno hasta el momento (Fases 1, 2 y 3 completadas sin errores de compilación).

@@ -1,71 +1,271 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Compass,
+  FileText,
+  Loader2,
+  Pencil,
+  Sparkles,
+  Tag,
+  Users,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { NOVEL_STATUS_STYLES } from '../lib/constants';
 import Navbar from '../components/layout/Navbar';
+import ChapterTracker from '../components/novel/ChapterTracker';
+import CultivationTab from '../components/novel/CultivationTab';
+import NovelFormModal from '../components/library/NovelFormModal';
+
+const TABS = [
+  { id: 'cultivation', label: 'Reinos de Cultivo', icon: Sparkles },
+  { id: 'world', label: 'El Mundo', icon: Compass },
+  { id: 'characters', label: 'Personajes', icon: Users },
+  { id: 'notes', label: 'Notas Libres', icon: FileText },
+];
 
 export default function NovelDetailPage() {
   const { id } = useParams();
   const [novel, setNovel] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [realms, setRealms] = useState([]);
+  const [activeTab, setActiveTab] = useState('cultivation');
+
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [savingNovel, setSavingNovel] = useState(false);
+
+  const loadNovelData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [novelRes, catRes, realmsRes] = await Promise.all([
+        supabase.from('novels').select('*').eq('id', id).single(),
+        supabase
+          .from('cultivation_categories')
+          .select('*')
+          .eq('novel_id', id)
+          .order('order_index', { ascending: true }),
+        supabase
+          .from('cultivation_realms')
+          .select('*')
+          .eq('novel_id', id)
+          .order('order_index', { ascending: true }),
+      ]);
+
+      if (novelRes.error) throw novelRes.error;
+      if (catRes.error) throw catRes.error;
+      if (realmsRes.error) throw realmsRes.error;
+
+      setNovel(novelRes.data);
+      setCategories(catRes.data || []);
+      setRealms(realmsRes.data || []);
+    } catch (err) {
+      setError(err.message || 'No se pudo cargar este cuaderno.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
-    let active = true;
-    supabase
-      .from('novels')
-      .select('*')
-      .eq('id', id)
-      .single()
-      .then(({ data }) => {
-        if (active) {
-          setNovel(data || null);
-          setLoading(false);
-        }
-      });
+    loadNovelData();
+  }, [loadNovelData]);
 
-    return () => {
-      active = false;
-    };
-  }, [id]);
+  const handleUpdateProgress = async ({ current_chapter, reading_note }) => {
+    const { data, error: err } = await supabase
+      .from('novels')
+      .update({ current_chapter, reading_note })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (err) throw err;
+    setNovel(data);
+  };
+
+  const handleSaveNovelMeta = async (payload) => {
+    setSavingNovel(true);
+    try {
+      const { data, error: err } = await supabase
+        .from('novels')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+      if (err) throw err;
+      setNovel(data);
+      setEditModalOpen(false);
+    } finally {
+      setSavingNovel(false);
+    }
+  };
+
+  const statusStyle = novel
+    ? NOVEL_STATUS_STYLES[novel.status] || NOVEL_STATUS_STYLES.Leyendo
+    : NOVEL_STATUS_STYLES.Leyendo;
 
   return (
     <div className="min-h-screen bg-[#0f1115] text-zinc-100 flex flex-col">
       <Navbar />
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 hover:text-amber-300 transition-colors mb-6"
+          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 hover:text-amber-300 transition-colors mb-5"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Volver a mi biblioteca</span>
         </Link>
 
         {loading ? (
-          <div className="py-20 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
+          <div className="py-24 flex flex-col items-center justify-center gap-3 text-zinc-500">
+            <Loader2 className="w-7 h-7 animate-spin text-amber-400" />
+            <p className="text-sm">Abriendo cuaderno...</p>
           </div>
-        ) : !novel ? (
-          <div className="p-8 rounded-2xl bg-[#161920] border border-zinc-800 text-center">
-            <p className="text-zinc-300">No se encontró esta novela.</p>
+        ) : error || !novel ? (
+          <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-300 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">No se pudo abrir la novela</p>
+              <p className="text-xs text-red-300/80 mt-1">
+                {error || 'El cuaderno no existe o no tienes permisos para verlo.'}
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="p-8 rounded-2xl bg-[#161920] border border-zinc-800">
-            <div className="flex items-center gap-3 mb-3">
-              <BookOpen className="w-5 h-5 text-amber-400" />
-              <span className="text-xs uppercase tracking-widest text-amber-400/80">
-                Cuaderno listo para Fase 3
-              </span>
+          <div className="space-y-6">
+            {/* Cabecera del cuaderno */}
+            <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusStyle.badge}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
+                    {novel.status}
+                  </span>
+                  {novel.genre && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800/80 text-zinc-300 border border-zinc-700/60">
+                      <Tag className="w-2.5 h-2.5 text-zinc-400" />
+                      {novel.genre}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-zinc-50 tracking-tight leading-tight">
+                  {novel.title}
+                </h1>
+
+                {novel.author && (
+                  <p className="text-sm text-zinc-400">
+                    por <span className="text-zinc-200">{novel.author}</span>
+                  </p>
+                )}
+
+                {novel.synopsis && (
+                  <p className="text-sm text-zinc-400 leading-relaxed max-w-3xl pt-1">
+                    {novel.synopsis}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 bg-[#161920] hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-colors shrink-0 self-start cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Editar datos</span>
+              </button>
+            </header>
+
+            {/* Apartado GRANDE de Capítulo Actual (siempre visible arriba) */}
+            <ChapterTracker
+              novel={novel}
+              onUpdateProgress={handleUpdateProgress}
+            />
+
+            {/* Navegación por pestañas */}
+            <div className="border-b border-zinc-800/90 overflow-x-auto">
+              <nav
+                aria-label="Secciones del cuaderno"
+                className="flex items-center gap-1 min-w-max"
+              >
+                {TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  const badgeCount =
+                    tab.id === 'cultivation' ? realms.length : null;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'text-amber-300'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span>{tab.label}</span>
+                      {badgeCount !== null && (
+                        <span
+                          className={`px-1.5 py-0.2 rounded-md text-[11px] font-mono ${
+                            active
+                              ? 'bg-amber-500/15 text-amber-300'
+                              : 'bg-zinc-800 text-zinc-500'
+                          }`}
+                        >
+                          {badgeCount}
+                        </span>
+                      )}
+                      {active && (
+                        <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-amber-400" />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
-            <h1 className="font-serif text-3xl font-semibold text-zinc-50">
-              {novel.title}
-            </h1>
-            <p className="text-sm text-zinc-400 mt-2">
-              Capítulo actual: <strong className="font-mono text-amber-400">{novel.current_chapter}</strong>.
-              En la Fase 3 se activará el panel grande de Capítulo Actual y las pestañas de Reinos de Cultivo, El Mundo, Personajes y Notas Libres.
-            </p>
+
+            {/* Contenido de la pestaña activa */}
+            <section className="pt-1">
+              {activeTab === 'cultivation' && (
+                <CultivationTab
+                  novelId={novel.id}
+                  categories={categories}
+                  realms={realms}
+                  onCategoriesChange={setCategories}
+                  onRealmsChange={setRealms}
+                />
+              )}
+
+              {activeTab !== 'cultivation' && (
+                <div className="py-16 px-6 text-center bg-[#161920]/60 border border-dashed border-zinc-800 rounded-2xl">
+                  <p className="font-serif text-xl text-zinc-200">
+                    Módulo en preparación (Fase 4)
+                  </p>
+                  <p className="text-sm text-zinc-400 mt-1">
+                    Aquí podrás gestionar El Mundo, Personajes y Notas Libres.
+                  </p>
+                </div>
+              )}
+            </section>
           </div>
         )}
       </main>
+
+      <NovelFormModal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        onSubmit={handleSaveNovelMeta}
+        initialNovel={novel}
+        saving={savingNovel}
+      />
     </div>
   );
 }
