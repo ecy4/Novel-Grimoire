@@ -38,9 +38,27 @@
 ├── supabase/
 │   └── schema.sql        # Esquema completo de tablas, índices, triggers y RLS
 └── src/
-    ├── index.css         # Tailwind v4 + tema Dark Editorial
+    ├── index.css         # Tailwind v4 + tema Dark Editorial + animaciones
     ├── main.jsx          # Punto de entrada con BrowserRouter
-    └── App.jsx           # Rutas base (placeholder de Fase 1)
+    ├── App.jsx           # Rutas protegidas/públicas y validación de entorno
+    ├── lib/
+    │   ├── supabase.js   # Cliente Supabase + flag isSupabaseConfigured
+    │   └── constants.js  # Estados de novela, estilos de badges y formateadores
+    ├── context/
+    │   └── AuthContext.jsx # Sesión de Supabase Auth (signIn, signUp, signOut)
+    ├── components/
+    │   ├── layout/
+    │   │   └── Navbar.jsx         # Cabecera fija con marca, usuario y Logout
+    │   ├── ui/
+    │   │   ├── Modal.jsx          # Modal reutilizable con cierre por Escape/backdrop
+    │   │   └── ConfirmModal.jsx   # Modal de confirmación para acciones destructivas
+    │   └── library/
+    │       ├── NovelCard.jsx      # Tarjeta editorial de cuaderno de novela
+    │       └── NovelFormModal.jsx # Modal crear/editar novela
+    └── pages/
+        ├── AuthPage.jsx        # Login / Registro con Supabase Auth
+        ├── LibraryPage.jsx     # Biblioteca con buscador, filtros por estado y CRUD
+        └── NovelDetailPage.jsx # Shell temporal para /novel/:id (se completa en Fase 3)
 ```
 
 ---
@@ -63,16 +81,16 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - **Tailwind CSS v4** con `@tailwindcss/vite` para configuración mínima y builds rápidos.
 - **RLS optimizado:** Uso de `(select auth.uid()) = user_id` y `TO authenticated` siguiendo mejores prácticas de Postgres/Supabase.
 - **`cultivation_realms.category_id` con `ON DELETE SET NULL`:** Evita pérdida accidental de reinos si el usuario borra una categoría; los reinos pasan a la vista "General / Sin categoría". Al borrar la novela sí se eliminan en cascada por `novel_id`.
-- **Columna `genre` añadida a `novels`:** Soportar la etiqueta de género solicitada en las tarjetas de la Biblioteca.
-- **Trigger `handle_updated_at`** definido con `SECURITY INVOKER` y `SET search_path = ''`.
+- **Protección contra falta de `.env`:** `isSupabaseConfigured` evita pantallas blancas y muestra instrucciones claras si faltan `VITE_SUPABASE_URL` o `VITE_SUPABASE_ANON_KEY`.
+- **Rutas protegidas:** `ProtectedRoute` y `PublicOnlyRoute` centralizados en `src/App.jsx`.
 
 ---
 
 ## 6. Estado por Fases y Próximos Pasos
 
 - [x] **Fase 1:** Estructura del proyecto, Tailwind CSS, React Router, `vercel.json`, `.gitignore`, `.env.example`, `supabase/schema.sql`, `IA_MEMORY.md` y `README.md`.
-- [ ] **Fase 2:** Cliente Supabase (`src/lib/supabase.js`), contexto de autenticación (`AuthContext`), pantallas de Login/Registro y Biblioteca de Novelas (CRUD + buscador + filtro por estado).
-- [ ] **Fase 3:** Vista de Novela con apartado grande de Capítulo Actual + módulo de Reinos de Cultivo (categorías, reinos ordenados de menor a mayor y reordenamiento).
+- [x] **Fase 2:** Cliente Supabase (`src/lib/supabase.js`), contexto de autenticación (`AuthContext`), pantallas de Login/Registro y Biblioteca de Novelas (CRUD completo + buscador + filtros por estado + modal de confirmación).
+- [ ] **Fase 3:** Vista de Novela con apartado grande de Capítulo Actual (`-1`, `+1`, `+5`, input directo, nota rápida y fecha de última lectura) + módulo de Reinos de Cultivo (categorías, reinos ordenados de menor a mayor y reordenamiento).
 - [ ] **Fase 4:** Módulos de El Mundo, Personajes y Notas Libres / Glosario con buscadores y filtros.
 - [ ] **Fase 5:** Pulido visual, responsive, validación `npm run build` y actualización final de documentación.
 
@@ -80,4 +98,4 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 
 ## 7. Registro de Errores Corregidos
 
-- Ninguno hasta el momento (Fase 1 completada limpiamente).
+- Ninguno hasta el momento (Fases 1 y 2 completadas sin errores de compilación).
