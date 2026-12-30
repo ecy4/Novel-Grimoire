@@ -230,10 +230,10 @@ export default function NovelDetailPage() {
             />
 
             {/* Navegación por pestañas */}
-            <div className="border-b border-zinc-800/90 overflow-x-auto">
+            <div className="border-b border-zinc-800/90 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
               <nav
                 aria-label="Secciones del cuaderno"
-                className="flex items-center gap-1 min-w-max"
+                className="flex items-center gap-1 min-w-max whitespace-nowrap"
               >
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -244,7 +244,7 @@ export default function NovelDetailPage() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                      className={`relative inline-flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 py-3 text-sm font-medium shrink-0 transition-colors cursor-pointer ${
                         active
                           ? 'text-amber-300'
                           : 'text-zinc-400 hover:text-zinc-200'

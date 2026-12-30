@@ -33,8 +33,13 @@
 ├── README.md             # Documentación de instalación y uso
 ├── index.html            # Entrada HTML con fuentes editoriales
 ├── package.json          # Dependencias y scripts Vite
-├── vercel.json           # Rewrites SPA para React Router en Vercel
-├── vite.config.js        # Configuración Vite + React + Tailwind v4
+├── vercel.json           # Rewrites SPA excluyendo sw.js, manifest y assets PWA
+├── vite.config.js        # Configuración Vite + React + Tailwind v4 + VitePWA
+├── public/
+│   ├── pwa-192x192.png   # Icono PWA 192x192
+│   ├── pwa-512x512.png   # Icono PWA 512x512 (any maskable)
+│   ├── apple-touch-icon.png # Icono iOS 180x180
+│   └── pwa-icon.svg      # Favicon vectorial editorial
 ├── supabase/
 │   └── schema.sql        # Esquema completo de tablas, índices, triggers y RLS
 └── src/
@@ -48,7 +53,9 @@
     │   └── AuthContext.jsx # Sesión de Supabase Auth (signIn, signUp, signOut)
     ├── components/
     │   ├── layout/
-    │   │   └── Navbar.jsx         # Cabecera fija con marca, usuario y Logout
+    │   │   └── Navbar.jsx         # Cabecera fija con marca, Instalar app, usuario y Logout
+    │   ├── pwa/
+    │   │   └── InstallAppButton.jsx # Botón discreto "Instalar app" (beforeinstallprompt)
     │   ├── ui/
     │   │   ├── Modal.jsx          # Modal reutilizable con cierre por Escape/backdrop
     │   │   └── ConfirmModal.jsx   # Modal de confirmación para acciones destructivas
@@ -92,6 +99,7 @@ Todas las tablas viven en `public`, tienen `ON DELETE CASCADE` desde `novels(id)
 - **Autocompletado contextual en Personajes:** El campo de reino de cultivo sugiere automáticamente los reinos definidos en esa novela mediante `<datalist>`, permitiendo además escribir subetapas libres.
 - **Combobox de Ubicación padre en El Mundo:** `WorldTab.jsx` implementa un combobox con búsqueda y navegación por teclado que sugiere las demás entradas de `world_entries` de la novela actual (excluyendo la propia al editar), permitiendo además texto libre (ej. `Mundo Inmortal de la Lluvia → Nación Yue`) y renderizando `parent_location` como miga de pan en las tarjetas.
 - **Importación en lote de Reinos de Cultivo:** `CultivationTab.jsx` añade el botón "Importar lista" por categoría y un toggle *Individual* / *Lista rápida* en el modal de creación de reinos, con parseo automático por `,`, `;` o `\n`, limpieza de espacios/puntos finales, vista previa editable en vivo (chips con orden numérico y botón `x`) e inserción masiva en un solo `insert` de Supabase respetando el `order_index` ascendente.
+- **Soporte PWA instalable y Mobile-First:** Configurado `vite-plugin-pwa` (`registerType: 'autoUpdate'`, `display: 'standalone'`), iconos PNG/SVG en `public/`, `vercel.json` con negative lookahead para no interceptar `sw.js`, `manifest.webmanifest` ni assets estáticos, `InstallAppButton` en `Navbar`, `overflow-x: clip` global, botones táctiles ≥ 44px en `ChapterTracker`, pestañas con scroll horizontal oculto (`no-scrollbar`) y modales adaptados a `90dvh`.
 
 ---
 

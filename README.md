@@ -73,7 +73,16 @@
 2. En **Environment Variables**, agrega:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-3. Haz clic en **Deploy**. El archivo [`vercel.json`](./vercel.json) ya incluye los rewrites hacia `/index.html` para que las rutas de React Router funcionen sin errores 404.
+3. Haz clic en **Deploy**. El archivo [`vercel.json`](./vercel.json) ya incluye los rewrites hacia `/index.html` excluyendo `sw.js`, `manifest.webmanifest` y los archivos estáticos de la PWA para evitar errores 404.
+
+---
+
+## Instalar como App en tu Celular (PWA)
+
+Novel Grimoire es una **Progressive Web App (PWA)** con actualizaciones automáticas:
+
+- **Android (Chrome / Edge / Brave):** Abre la app en tu navegador y toca el botón **"Instalar app"** en la barra superior (o abre el menú `⋮` → *Instalar aplicación* / *Agregar a la pantalla principal*).
+- **iPhone / iPad (Safari):** Abre la app en Safari, toca el botón **Compartir** y selecciona **Agregar a inicio**. Se abrirá en pantalla completa con su ícono editorial.
 
 ---
 

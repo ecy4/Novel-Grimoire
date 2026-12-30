@@ -12,10 +12,13 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     background-color: #0f1115;
     color: #f4f4f5;
     font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Scrollbar sutil estilo editorial oscuro */
@@ -36,6 +39,15 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #3b4354;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes fadeIn {

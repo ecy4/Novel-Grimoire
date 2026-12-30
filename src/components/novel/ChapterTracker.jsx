@@ -120,12 +120,12 @@ export default function ChapterTracker({ novel, onUpdateProgress }) {
         </div>
 
         {/* Controles rápidos e input numérico directo */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-4 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
           <button
             type="button"
             onClick={() => handleDelta(-1)}
             disabled={saveState === 'saving' || (Number.parseInt(chapterInput, 10) || 0) <= 0}
-            className="inline-flex items-center justify-center gap-1 h-11 px-3.5 rounded-xl bg-[#0f1115] hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 font-mono text-sm font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] h-12 sm:h-11 px-3 sm:px-3.5 rounded-xl bg-[#0f1115] hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 font-mono text-sm font-semibold transition-colors disabled:opacity-40 cursor-pointer"
             title="Retroceder 1 capítulo"
           >
             <Minus className="w-3.5 h-3.5" />
@@ -137,7 +137,7 @@ export default function ChapterTracker({ novel, onUpdateProgress }) {
               e.preventDefault();
               handleChapterCommit();
             }}
-            className="flex items-center"
+            className="flex items-center w-full sm:w-auto"
           >
             <label htmlFor="direct-chapter-input" className="sr-only">
               Número de capítulo exacto
@@ -145,12 +145,13 @@ export default function ChapterTracker({ novel, onUpdateProgress }) {
             <input
               id="direct-chapter-input"
               type="number"
+              inputMode="numeric"
               min="0"
               step="1"
               value={chapterInput}
               onChange={(e) => setChapterInput(e.target.value)}
               onBlur={handleChapterCommit}
-              className="w-24 sm:w-28 h-11 px-3 rounded-xl bg-[#0f1115] border border-amber-500/35 text-center font-mono text-base font-bold text-amber-300 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50"
+              className="w-full sm:w-28 min-h-[44px] h-12 sm:h-11 px-2 sm:px-3 rounded-xl bg-[#0f1115] border border-amber-500/35 text-center font-mono text-base font-bold text-amber-300 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50"
             />
           </form>
 
@@ -158,7 +159,7 @@ export default function ChapterTracker({ novel, onUpdateProgress }) {
             type="button"
             onClick={() => handleDelta(1)}
             disabled={saveState === 'saving'}
-            className="inline-flex items-center justify-center gap-1 h-11 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer shadow-md shadow-amber-950/30"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] h-12 sm:h-11 px-3 sm:px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer shadow-md shadow-amber-950/30"
             title="Avanzar 1 capítulo"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -169,7 +170,7 @@ export default function ChapterTracker({ novel, onUpdateProgress }) {
             type="button"
             onClick={() => handleDelta(5)}
             disabled={saveState === 'saving'}
-            className="inline-flex items-center justify-center gap-1 h-11 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-mono text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] h-12 sm:h-11 px-3 sm:px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-mono text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
             title="Avanzar 5 capítulos"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />

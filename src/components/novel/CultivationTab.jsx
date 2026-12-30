@@ -473,7 +473,7 @@ export default function CultivationTab({
               </div>
 
               <div className="group bg-[#161920] hover:bg-[#1a1e27] border border-zinc-800/90 hover:border-amber-500/30 rounded-xl p-4 transition-colors">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-serif text-lg sm:text-xl font-semibold text-zinc-100 leading-snug">
@@ -494,16 +494,16 @@ export default function CultivationTab({
                   </div>
 
                   {/* Controles de orden y edición */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 self-end sm:self-auto">
                     <button
                       type="button"
                       onClick={() => handleMoveRealm(groupKey, idx, -1)}
                       disabled={idx === 0 || reordering}
                       title="Subir (rango menor)"
                       aria-label={`Subir ${realm.name}`}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer"
                     >
-                      <ArrowUp className="w-3.5 h-3.5" />
+                      <ArrowUp className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     </button>
                     <button
                       type="button"
@@ -511,9 +511,9 @@ export default function CultivationTab({
                       disabled={idx === groupRealms.length - 1 || reordering}
                       title="Bajar (rango mayor)"
                       aria-label={`Bajar ${realm.name}`}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer"
                     >
-                      <ArrowDown className="w-3.5 h-3.5" />
+                      <ArrowDown className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     </button>
                     <div className="w-px h-4 bg-zinc-800 mx-0.5" />
                     <button
@@ -521,18 +521,18 @@ export default function CultivationTab({
                       onClick={() => openEditRealm(realm)}
                       title="Editar reino"
                       aria-label={`Editar ${realm.name}`}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 transition-colors cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeletingRealm(realm)}
                       title="Eliminar reino"
                       aria-label={`Eliminar ${realm.name}`}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     </button>
                   </div>
                 </div>
